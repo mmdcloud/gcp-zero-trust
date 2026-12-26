@@ -1,7 +1,9 @@
 #---------------------------------------------------------------
 # Getting project information
 #---------------------------------------------------------------
-data "google_project" "project" {}
+data "google_project" "project" {
+  project_id = var.project_id
+}
 
 #---------------------------------------------------------------
 # Enable Required APIs
@@ -62,11 +64,18 @@ module "artifact_registry" {
 
 resource "null_resource" "build_and_push_image" {
   triggers = {
-    always_run = timestamp()
+    src_hash = sha256(join("", [
+      for f in sort(fileset("${path.module}/../src", "**")) :
+      filesha256("${path.module}/../src/${f}")
+    ]))
+    image_tag = var.cloud_run_image_tag
+    location  = var.location
+    repo_id   = var.artifact_repository_id
+    service   = var.cloud_run_service_name
   }
 
   provisioner "local-exec" {
-    command = "bash ${path.cwd}/${var.run_image_push_script} ${data.google_project.project.project_id}"
+    command = "bash ${path.cwd}/${var.run_image_push_script} ${data.google_project.project.project_id} ${var.location} ${var.artifact_repository_id} ${var.cloud_run_service_name} ${var.cloud_run_image_tag}"
   }
 
   depends_on = [
@@ -84,6 +93,8 @@ module "cloud_run_service_account" {
   project_id    = data.google_project.project.project_id
   member_prefix = "serviceAccount"
   permissions   = var.cloud_run_sa_permissions
+
+  depends_on = [google_project_service.apis]
 }
 
 module "service_neg" {
@@ -119,8 +130,20 @@ module "cloud_run_service" {
 
   containers = [
     {
-      port              = var.cloud_run_container_port
-      env               = var.cloud_run_env
+      port = var.cloud_run_container_port
+      env = concat(
+        var.cloud_run_env,
+        var.iap_enabled ? [
+          {
+            name  = "REQUIRE_IAP_JWT"
+            value = "true"
+          },
+          {
+            name  = "GCP_PROJECT_NUMBER"
+            value = tostring(data.google_project.project.number)
+          },
+        ] : []
+      )
       volume_mounts     = []
       cpu_idle          = var.cloud_run_cpu_idle
       startup_cpu_boost = var.cloud_run_startup_cpu_boost
@@ -160,7 +183,9 @@ module "lb" {
       is_serverless_neg = true
       iap_config = [
         {
-          enabled = var.iap_enabled
+          enabled              = var.iap_enabled
+          oauth2_client_id     = var.iap_oauth2_client_id
+          oauth2_client_secret = var.iap_oauth2_client_secret
         }
       ]
       manage_health_check = var.lb_manage_health_check
@@ -182,7 +207,7 @@ module "lb" {
 
 # IAP access control
 resource "google_iap_web_backend_service_iam_member" "iap_access" {
-  for_each            = toset(var.allowed_iap_members)
+  for_each            = var.iap_enabled ? toset(var.allowed_iap_members) : toset([])
   project             = var.project_id
   role                = "roles/iap.httpsResourceAccessor"
   member              = each.key

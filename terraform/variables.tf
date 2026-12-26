@@ -39,6 +39,7 @@ variable "apis_to_enable" {
     "compute.googleapis.com",
     "run.googleapis.com",
     "iap.googleapis.com",
+    "artifactregistry.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "iam.googleapis.com",
   ]
@@ -289,6 +290,19 @@ variable "iap_enabled" {
   description = "Whether IAP is enabled on the load balancer backend."
   type        = bool
   default     = true
+}
+
+variable "iap_oauth2_client_id" {
+  description = "Optional custom OAuth 2.0 client ID for IAP. Leave null to use Google-managed IAP OAuth credentials."
+  type        = string
+  default     = null
+}
+
+variable "iap_oauth2_client_secret" {
+  description = "Optional custom OAuth 2.0 client secret for IAP. Leave null to use Google-managed IAP OAuth credentials."
+  type        = string
+  default     = null
+  sensitive   = true
 }
 
 variable "lb_manage_health_check" {
