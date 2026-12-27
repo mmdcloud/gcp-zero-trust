@@ -195,12 +195,19 @@ module "lb" {
     }
   }
 
-  domains                 = var.domains
-  enable_ssl              = var.enable_ssl
-  enable_http             = var.enable_http
-  managed_ssl_certificate = var.managed_ssl_certificate
-  https_redirect          = var.https_redirect
-  enable_cloud_armor      = var.enable_cloud_armor
+  domains                                 = var.domains
+  enable_ssl                              = var.enable_ssl
+  enable_http                             = var.enable_http
+  managed_ssl_certificate                 = var.managed_ssl_certificate
+  https_redirect                          = var.https_redirect
+  enable_cloud_armor                      = var.enable_cloud_armor
+  cloud_armor_default_action              = var.cloud_armor_default_action
+  cloud_armor_allowlist_ip_ranges         = var.cloud_armor_allowlist_ip_ranges
+  cloud_armor_denylist_ip_ranges          = var.cloud_armor_denylist_ip_ranges
+  cloud_armor_preconfigured_rules         = var.cloud_armor_preconfigured_rules
+  cloud_armor_rate_limit_threshold_count  = var.cloud_armor_rate_limit_threshold_count
+  cloud_armor_rate_limit_interval_sec     = var.cloud_armor_rate_limit_interval_sec
+  cloud_armor_rate_limit_ban_duration_sec = var.cloud_armor_rate_limit_ban_duration_sec
 
   depends_on = [module.cloud_run_service]
 }

@@ -342,9 +342,62 @@ variable "https_redirect" {
 }
 
 variable "enable_cloud_armor" {
-  description = "Whether to attach a Cloud Armor security policy to the load balancer."
+  description = "Whether to attach a Cloud Armor Standard security policy to the load balancer."
   type        = bool
   default     = false
+}
+
+variable "cloud_armor_default_action" {
+  description = "Default action for the Cloud Armor policy catch-all rule (\"allow\" or \"deny(403)\")."
+  type        = string
+  default     = "allow"
+
+  validation {
+    condition     = contains(["allow", "deny(403)"], var.cloud_armor_default_action)
+    error_message = "cloud_armor_default_action must be either \"allow\" or \"deny(403)\"."
+  }
+}
+
+variable "cloud_armor_allowlist_ip_ranges" {
+  description = "CIDR IP ranges explicitly allowed by Cloud Armor before WAF and rate-limit rules."
+  type        = list(string)
+  default     = []
+}
+
+variable "cloud_armor_denylist_ip_ranges" {
+  description = "CIDR IP ranges explicitly denied (403) by Cloud Armor."
+  type        = list(string)
+  default     = []
+}
+
+variable "cloud_armor_preconfigured_rules" {
+  description = "List of Cloud Armor preconfigured WAF expression names (OWASP CRS) to enforce as deny(403) rules."
+  type        = list(string)
+  default = [
+    "sqli-v33-stable",
+    "xss-v33-stable",
+    "lfi-v33-stable",
+    "rfi-v33-stable",
+    "rce-v33-stable",
+  ]
+}
+
+variable "cloud_armor_rate_limit_threshold_count" {
+  description = "Requests per interval per client IP before rate limiting triggers."
+  type        = number
+  default     = 100
+}
+
+variable "cloud_armor_rate_limit_interval_sec" {
+  description = "Time window in seconds for the Cloud Armor rate limit threshold."
+  type        = number
+  default     = 60
+}
+
+variable "cloud_armor_rate_limit_ban_duration_sec" {
+  description = "Duration in seconds to ban an IP that exceeds 5x the rate limit threshold."
+  type        = number
+  default     = 300
 }
 
 #---------------------------------------------------------------

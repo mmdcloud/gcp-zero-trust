@@ -85,6 +85,11 @@ output "domains" {
   value       = var.domains
 }
 
+output "cloud_armor_security_policy_id" {
+  description = "ID of the Cloud Armor security policy attached to the load balancer, if enabled."
+  value       = module.lb.security_policy_id
+}
+
 #---------------------------------------------------------------
 # IAP
 #---------------------------------------------------------------
